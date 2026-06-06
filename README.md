@@ -20,14 +20,14 @@ You enter a target IP address and a port range. The tool attempts a TCP connecti
 
 ## Project Structure
 
-port-scanner/
-├── app.py              # Flask backend and API routes
-├── scanner.py          # Core port scanning logic
-├── templates/
-│   └── index.html      # Frontend UI
-├── .gitignore
-├── LICENSE
-└── README.md
+    port-scanner/
+    ├── app.py              # Flask backend and API routes
+    ├── scanner.py          # Core port scanning logic
+    ├── templates/
+    │   └── index.html      # Frontend UI
+    ├── .gitignore
+    ├── LICENSE
+    └── README.md
 
 ## Setup and Run
 
