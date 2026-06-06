@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Port Scanner</title>
+    <style>
+        /* Import a monospace font - gives it that terminal feel */
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #00ff99;
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        /* Subtle animated scanline effect on the background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 255, 100, 0.015) 2px,
+                rgba(0, 255, 100, 0.015) 4px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            color: #00ff99;
+            text-shadow: 0 0 10px #00ff99, 0 0 30px #00ff6644;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+        }
+
+        .header p {
+            color: #00ff9966;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+        }
+
+        /* Input card */
+        .card {
+            border: 1px solid #00ff9933;
+            background: #0f0f0f;
+            border-radius: 6px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 20px #00ff990d;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        label {
+            font-size: 0.75rem;
+            color: #00ff9988;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        input {
+            background: #1a1a1a;
+            border: 1px solid #00ff9933;
+            color: #00ff99;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            padding: 10px 14px;
+            border-radius: 4px;
+            outline: none;
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus {
+            border-color: #00ff99;
+            box-shadow: 0 0 8px #00ff9944;
+        }
+
+        input::placeholder {
+            color: #00ff9933;
+        }
+
+        button {
+            margin-top: 24px;
+            width: 100%;
+            padding: 14px;
+            background: transparent;
+            border: 1px solid #00ff99;
+            color: #00ff99;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            background: #00ff9911;
+            box-shadow: 0 0 16px #00ff9944;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Progress bar */
+        .progress-wrap {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .progress-label {
+            font-size: 0.75rem;
+            color: #00ff9988;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-bg {
+            background: #1a1a1a;
+            border: 1px solid #00ff9933;
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #00ff99;
+            box-shadow: 0 0 8px #00ff99;
+            transition: width 0.3s ease;
+        }
+
+        /* Stats row */
+        .stats {
+            display: none;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            flex: 1;
+            min-width: 140px;
+            background: #0f0f0f;
+            border: 1px solid #00ff9933;
+            border-radius: 6px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            color: #00ff99;
+            text-shadow: 0 0 8px #00ff9966;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #00ff9966;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        .stat-box.open .stat-value { color: #00ff99; }
+        .stat-box.closed .stat-value { color: #ff4444; }
+        .stat-box.total .stat-value { color: #00cfff; }
+
+        /* Results table */
+        .results-wrap {
+            display: none;
+        }
+
+        .results-header {
+            font-size: 0.75rem;
+            color: #00ff9966;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 10px 14px;
+            color: #00ff9966;
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #00ff9922;
+            text-transform: uppercase;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #00ff990d;
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: #00ff990a;
+        }
+
+        tbody td {
+            padding: 10px 14px;
+            color: #cccccc;
+        }
+
+        /* Only show open ports colored */
+        tbody tr.open td:nth-child(2) {
+            color: #00ff99;
+            text-shadow: 0 0 6px #00ff9966;
+        }
+
+        tbody tr.open td:first-child {
+            color: #00cfff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        .badge.open {
+            background: #00ff9922;
+            color: #00ff99;
+            border: 1px solid #00ff9944;
+        }
+
+        .badge.closed {
+            background: #ff444411;
+            color: #ff4444;
+            border: 1px solid #ff444433;
+        }
+
+        /* Error message */
+        .error-msg {
+            display: none;
+            color: #ff4444;
+            background: #ff444411;
+            border: 1px solid #ff444433;
+            border-radius: 4px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1>Port Scanner</h1>
+            <p>// network reconnaissance tool //</p>
+        </div>
+
+        <!-- Input card -->
+        <div class="card">
+            <div class="input-row">
+                <div class="input-group">
+                    <label>Target IP Address</label>
+                    <input type="text" id="host" placeholder="e.g. 192.168.1.1" />
+                </div>
+                <div class="input-group">
+                    <label>Start Port</label>
+                    <input type="number" id="start_port" placeholder="e.g. 1" />
+                </div>
+                <div class="input-group">
+                    <label>End Port</label>
+                    <input type="number" id="end_port" placeholder="e.g. 500" />
+                </div>
+            </div>
+            <button id="scanBtn" onclick="startScan()">[ Initiate Scan ]</button>
+        </div>
+
+        <!-- Error -->
+        <div class="error-msg" id="errorMsg"></div>
+
+        <!-- Progress -->
+        <div class="progress-wrap" id="progressWrap">
+            <div class="progress-label">SCANNING PORTS...</div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats" id="stats">
+            <div class="stat-box total">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Total Scanned</div>
+            </div>
+            <div class="stat-box open">
+                <div class="stat-value" id="openCount">0</div>
+                <div class="stat-label">Open Ports</div>
+            </div>
+            <div class="stat-box closed">
+                <div class="stat-value" id="closedCount">0</div>
+                <div class="stat-label">Closed Ports</div>
+            </div>
+        </div>
+
+        <!-- Results table -->
+        <div class="results-wrap" id="resultsWrap">
+            <div class="results-header">// SCAN RESULTS</div>
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Port</th>
+                            <th>Status</th>
+                            <th>Service</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        async function startScan() {
+            // Get input values
+            const host = document.getElementById("host").value.trim();
+            const start_port = document.getElementById("start_port").value.trim();
+            const end_port = document.getElementById("end_port").value.trim();
+
+            // Hide previous results and errors
+            document.getElementById("errorMsg").style.display = "none";
+            document.getElementById("resultsWrap").style.display = "none";
+            document.getElementById("stats").style.display = "none";
+            document.getElementById("resultsBody").innerHTML = "";
+
+            // Basic frontend validation
+            if (!host || !start_port || !end_port) {
+                showError("Please fill in all fields.");
+                return;
+            }
+
+            // Show progress bar, disable button
+            document.getElementById("progressWrap").style.display = "block";
+            document.getElementById("progressBar").style.width = "0%";
+            document.getElementById("scanBtn").disabled = true;
+
+            // Animate progress bar while waiting
+            let progress = 0;
+            const interval = setInterval(() => {
+                if (progress < 90) {
+                    progress += Math.random() * 8;
+                    document.getElementById("progressBar").style.width = progress + "%";
+                }
+            }, 300);
+
+            try {
+                // Send scan request to Flask
+                const response = await fetch("/scan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ host, start_port, end_port })
+                });
+
+                const data = await response.json();
+
+                clearInterval(interval);
+                document.getElementById("progressBar").style.width = "100%";
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                // Display results
+                setTimeout(() => displayResults(data.results), 400);
+
+            } catch (err) {
+                clearInterval(interval);
+                showError("Could not connect to server. Is Flask running?");
+            } finally {
+                document.getElementById("scanBtn").disabled = false;
+                setTimeout(() => {
+                    document.getElementById("progressWrap").style.display = "none";
+                }, 600);
+            }
+        }
+
+        function displayResults(results) {
+            const tbody = document.getElementById("resultsBody");
+            let openCount = 0;
+            let closedCount = 0;
+
+            // Only show open ports + first 20 closed to keep table clean
+            const openPorts = results.filter(r => r.status === "open");
+            const closedPorts = results.filter(r => r.status === "closed").slice(0, 20);
+            const toShow = [...openPorts, ...closedPorts];
+
+            toShow.forEach(result => {
+                const tr = document.createElement("tr");
+                tr.className = result.status;
+
+                tr.innerHTML = `
+                    <td>${result.port}</td>
+                    <td><span class="badge ${result.status}">${result.status.toUpperCase()}</span></td>
+                    <td>${result.service}</td>
+                `;
+                tbody.appendChild(tr);
+
+                if (result.status === "open") openCount++;
+                else closedCount++;
+            });
+
+            // Update stats
+            document.getElementById("totalCount").textContent = results.length;
+            document.getElementById("openCount").textContent = results.filter(r => r.status === "open").length;
+            document.getElementById("closedCount").textContent = results.filter(r => r.status === "closed").length;
+
+            document.getElementById("stats").style.display = "flex";
+            document.getElementById("resultsWrap").style.display = "block";
+        }
+
+        function showError(msg) {
+            const el = document.getElementById("errorMsg");
+            el.textContent = "// ERROR: " + msg;
+            el.style.display = "block";
+            document.getElementById("progressWrap").style.display = "none";
+            document.getElementById("scanBtn").disabled = false;
+        }
+    </script>
+</body>
+</html>
